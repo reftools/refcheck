@@ -1,36 +1,41 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { ChevronDown, Plus, FileText, Trash2 } from "lucide-react";
+import type { CorpusDocument } from "@/types/refcheck";
 
-export default function CorpusManager() {
+const MAX_RECOMMENDED_WORDS = 50000;
+
+export default function CorpusManager({
+	documents,
+	onAddFiles,
+	onDelete,
+}: {
+	documents: CorpusDocument[];
+	onAddFiles: (files: FileList) => Promise<void>;
+	onDelete: (id: string) => Promise<void>;
+}) {
 	const [isExpanded, setIsExpanded] = useState(false);
+	const fileInputRef = useRef<HTMLInputElement>(null);
 
-	// Mock reference documents
-	const mockDocuments = [
-		{
-			id: "1",
-			name: "Research Paper - AI Ethics.txt",
-			wordCount: 3420,
-			date: "2026-01-05",
-		},
-		{
-			id: "2",
-			name: "Article - Machine Learning.md",
-			wordCount: 2150,
-			date: "2026-01-03",
-		},
-		{
-			id: "3",
-			name: "Thesis Chapter 3.txt",
-			wordCount: 5680,
-			date: "2025-12-28",
-		},
-	];
-
-	const totalStorage = mockDocuments.reduce(
-		(sum, doc) => sum + doc.wordCount,
-		0
+	const totalWords = documents.reduce((sum, doc) => sum + doc.wordCount, 0);
+	const storagePercent = Math.min(
+		(totalWords / MAX_RECOMMENDED_WORDS) * 100,
+		100
 	);
-	const storagePercent = Math.min((totalStorage / 50000) * 100, 100);
+
+	const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+		const files = e.target.files;
+		if (files && files.length > 0) {
+			await onAddFiles(files);
+			e.target.value = "";
+		}
+	};
+
+	const formatDate = (isoString: string) => {
+		const date = new Date(isoString);
+		return Number.isNaN(date.getTime())
+			? isoString
+			: date.toISOString().slice(0, 10);
+	};
 
 	return (
 		<div className="clay-card mb-8">
@@ -42,7 +47,8 @@ export default function CorpusManager() {
 				<div>
 					<h2 className="text-2xl font-semibold mb-1">Reference Corpus</h2>
 					<p className="font-inter text-sm text-text-secondary mb-0">
-						{mockDocuments.length} documents stored locally
+						{documents.length}{" "}
+						{documents.length === 1 ? "document" : "documents"} stored locally
 					</p>
 				</div>
 				{/* Chevron - only visible on desktop */}
@@ -55,26 +61,37 @@ export default function CorpusManager() {
 
 			{/* Content - always visible on mobile, collapsible on desktop */}
 			<div className={`mt-6 ${isExpanded ? "lg:block" : "lg:hidden"}`}>
+				<input
+					ref={fileInputRef}
+					type="file"
+					accept=".txt,.md"
+					multiple
+					onChange={handleFileChange}
+					className="hidden"
+				/>
+
 				{/* Upload Button */}
 				<button
+					type="button"
 					className="clay-button btn-primary w-full justify-center mb-6"
 					onClick={(e) => {
 						e.stopPropagation();
-						alert("File upload functionality will be implemented in Phase 2");
+						fileInputRef.current?.click();
 					}}
 				>
 					<Plus className="w-5 h-5" />
-					Add Reference Document
+					Add Reference Document (.txt, .md)
 				</button>
 
 				{/* Storage Usage */}
 				<div className="mb-6">
 					<div className="flex justify-between mb-2">
 						<span className="font-inter text-sm text-text-secondary">
-							Storage Used
+							Corpus Size
 						</span>
 						<span className="font-inter text-sm text-text-secondary font-medium">
-							{totalStorage.toLocaleString()} / 50,000 words
+							{totalWords.toLocaleString()} /{" "}
+							{MAX_RECOMMENDED_WORDS.toLocaleString()} words
 						</span>
 					</div>
 					<div className="w-full h-2 bg-surface-elevated rounded overflow-hidden">
@@ -88,34 +105,43 @@ export default function CorpusManager() {
 				</div>
 
 				{/* Document List */}
-				<div className="flex flex-col gap-2">
-					{mockDocuments.map((doc) => (
-						<div
-							key={doc.id}
-							className="bg-surface-elevated border border-border-light rounded-xl p-4 flex justify-between items-center transition-all duration-200 hover:bg-white hover:border-border"
-						>
-							<div className="flex-1">
-								<div className="font-inter text-base font-medium text-text-primary mb-1 flex items-center gap-2">
-									<FileText className="w-4 h-4" />
-									{doc.name}
-								</div>
-								<div className="font-inter text-xs text-text-tertiary">
-									{doc.wordCount.toLocaleString()} words • Added {doc.date}
-								</div>
-							</div>
-							<button
-								onClick={(e) => {
-									e.stopPropagation();
-									alert(`Delete ${doc.name}? (Functionality in Phase 2)`);
-								}}
-								className="p-2 rounded-lg transition-colors duration-200 hover:bg-status-high-bg text-status-high"
-								title="Delete document"
+				{documents.length === 0 ? (
+					<div className="bg-surface-elevated border border-dashed border-border rounded-xl p-6 text-center text-sm text-text-tertiary font-inter">
+						No reference documents yet. Add `.txt` or `.md` papers to compare
+						your document against.
+					</div>
+				) : (
+					<div className="flex flex-col gap-2">
+						{documents.map((doc) => (
+							<div
+								key={doc.id}
+								className="bg-surface-elevated border border-border-light rounded-xl p-4 flex justify-between items-center transition-all duration-200 hover:bg-white hover:border-border"
 							>
-								<Trash2 className="w-5 h-5" />
-							</button>
-						</div>
-					))}
-				</div>
+								<div className="flex-1 min-w-0 pr-2">
+									<div className="font-inter text-base font-medium text-text-primary mb-1 flex items-center gap-2 truncate">
+										<FileText className="w-4 h-4 shrink-0" />
+										<span className="truncate">{doc.name}</span>
+									</div>
+									<div className="font-inter text-xs text-text-tertiary">
+										{doc.wordCount.toLocaleString()} words • Added{" "}
+										{formatDate(doc.addedAt)}
+									</div>
+								</div>
+								<button
+									type="button"
+									onClick={(e) => {
+										e.stopPropagation();
+										void onDelete(doc.id);
+									}}
+									className="p-2 rounded-lg transition-colors duration-200 hover:bg-status-high-bg text-status-high shrink-0"
+									title="Delete document"
+								>
+									<Trash2 className="w-5 h-5" />
+								</button>
+							</div>
+						))}
+					</div>
+				)}
 			</div>
 		</div>
 	);
