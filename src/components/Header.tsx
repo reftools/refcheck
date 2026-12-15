@@ -13,13 +13,13 @@ export default function Header() {
 						<span className="text-xs font-normal text-text-tertiary leading-tight flex flex-col pt-0.5">
 							<span>by</span>
 							<a
-								href="https://github.com/LostDocument"
+								href="https://github.com/reftools"
 								target="_blank"
 								rel="noopener noreferrer"
 								className="underline decoration-1 underline-offset-2 hover:text-primary hover:decoration-primary hover:underline-offset-4 transition-all duration-300"
-								aria-label="Visit LostDocument on GitHub"
+								aria-label="Visit reftools on GitHub"
 							>
-								LostDocument
+								reftools
 							</a>
 						</span>
 					</div>

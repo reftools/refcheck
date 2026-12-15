@@ -22,13 +22,13 @@ export default function MobileStepper({
 					<span className="text-[9px] font-normal text-text-tertiary leading-[0.9] flex flex-col pt-px">
 						<span>by</span>
 						<a
-							href="https://github.com/LostDocument"
+							href="https://github.com/reftools"
 							target="_blank"
 							rel="noopener noreferrer"
 							className="underline decoration-1 underline-offset-1 hover:text-primary hover:decoration-primary hover:underline-offset-2 transition-all duration-300"
-							aria-label="Visit LostDocument on GitHub"
+							aria-label="Visit reftools on GitHub"
 						>
-							LostDocument
+							reftools
 						</a>
 					</span>
 				</div>
